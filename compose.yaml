@@ -1,0 +1,11 @@
+# Train first (see README), so data/ and artifacts/ exist. There is no login, so the port is
+# published to this machine only.
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
