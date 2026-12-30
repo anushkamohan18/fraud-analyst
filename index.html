@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud analyst</title>
+<style>
+:root{color-scheme:light;--page:#f6f6f5;--surface:#fff;--text:#191919;--muted:#666;--line:#e2e2e0;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--track:#cce3fd;--crit:#b3261e;--critbg:#fbe9e7;--warn:#7a5200;--warnbg:#fdf1d6;--ok:#1c6b2a;--okbg:#e5f4e7}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--text:#efefef;--muted:#9c9c9c;--line:#333;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--track:#0e3d7e;--crit:#ffb4ab;--critbg:#4a1713;--warn:#f5cf7a;--warnbg:#3f2f08;--ok:#9bd8a5;--okbg:#143a1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:16px 0 6px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:6px 12px}
+button{cursor:pointer}button:hover{border-color:var(--s1)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+nav button{border-color:transparent}nav button[aria-current=page]{background:var(--page);font-weight:600}
+.tag{font-size:13px;color:var(--muted);margin-left:auto}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.tile b{display:block;font-size:25px;font-weight:600;line-height:1.3}.muted,.tile span{color:var(--muted);font-size:13px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500}th.num,td.num{text-align:right;padding-right:22px;font-variant-numeric:tabular-nums}
+.link{border:0;background:none;padding:0;color:var(--s1);text-decoration:underline}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.HIGH{background:var(--critbg);color:var(--crit)}.MEDIUM{background:var(--warnbg);color:var(--warn)}.LOW{background:var(--okbg);color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:200px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.claims{padding-left:18px;margin:4px 0}.claims li{margin:5px 0}
+.cite{font-size:12px;padding:0 5px;margin-left:4px;color:var(--s1)}
+.hit{background:var(--warnbg)}.note{padding:8px 12px;border-radius:6px;background:var(--warnbg);color:var(--warn);font-size:14px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--muted);font-size:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+details{margin-top:10px;font-size:14px}summary{cursor:pointer;color:var(--muted)}
+#tip{position:fixed;pointer-events:none;background:var(--text);color:var(--surface);padding:5px 9px;border-radius:5px;font-size:13px;display:none;z-index:9;max-width:320px}
+textarea{width:100%;min-height:60px;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1>Fraud analyst</h1><nav id="nav" aria-label="Screens"></nav><span class="tag">Demo on synthetic data. Reports use the template, not the language model.</span></header>
+<main id="main"></main><div id="tip"></div>
+<script>window.DEMO = true;</script>
+<script>
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const tip = $('tip'), main = $('main');
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el[k] = v; else el.setAttribute(k, v);
+  }
+  el.append(...kids.flat(Infinity).filter(k => k != null)); return el;
+}
+function s(tag, props = {}, text) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(props)) el.setAttribute(k, v);
+  if (text != null) el.textContent = text; return el;
+}
+function hover(el, text) {
+  el.addEventListener('pointermove', e => { tip.textContent = text; tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = e.clientY + 14 + 'px'; });
+  el.addEventListener('pointerleave', () => tip.style.display = 'none'); return el;
+}
+async function api(path, body) {
+  if (window.DEMO) return demo(path, body);
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(typeof data.detail === 'string' ? data.detail : `Request failed (${r.status})`);
+  return data;
+}
+// The published demo has no server: it reads files written by `fraud_analyst.demo`.
+const demoFile = async name => { const r = await fetch(`data/${name}.json`); if (!r.ok) throw Error('This payment is not in the demo. Pick one from the Monitor list.'); return r.json(); };
+async function demo(path, body) {
+  const url = new URL(path, 'http://x'), part = url.pathname.split('/').filter(Boolean);
+  if (path === '/api/overview') return demoFile('overview');
+  if (path === '/api/banks') return demoFile('banks');
+  if (path === '/model_metrics') return demoFile('metrics');
+  if (url.pathname === '/api/transactions') { const q = await demoFile('queue'), text = (url.searchParams.get('search') || '').toLowerCase(), items = q.items.filter(i => i.transaction_id.toLowerCase().includes(text));
+    return {total: items.length, items: items.slice(0, +url.searchParams.get('limit'))}; }
+  const id = decodeURIComponent(part[0] === 'api' ? part[2] : part[1]), what = part[0] === 'api' ? part[3] || 'details' : 'explain', key = 'decisions-' + id;
+  if (what === 'ask') throw Error('Typed questions need the full app with a Claude account. "Write report" works here.');
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  if (what === 'decision') { saved.unshift({action: body.action, note: body.note, decided_at: new Date().toISOString()}); localStorage.setItem(key, JSON.stringify(saved)); return saved; }
+  const tx = await demoFile('tx/' + encodeURIComponent(id)); return what === 'details' ? {...tx.details, decisions: saved} : tx[what];
+}
+const int = v => Math.round(v).toLocaleString('en-IN'), inr = v => '₹' + int(v), pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const when = v => v.slice(0, 16).replace('T', ' ');
+const card = (title, ...kids) => h('section', {class: 'card'}, h('h2', {}, title), kids);
+const tile = (label, value, sub) => h('div', {class: 'card tile'}, h('span', {}, label), h('b', {}, value), h('span', {}, sub || ''));
+const badge = level => h('span', {class: 'badge ' + level}, {HIGH: '▲ High', MEDIUM: '● Medium', LOW: '✓ Low'}[level]);
+function table(heads, rows) {
+  const cls = i => heads[i].startsWith('#') ? {class: 'num'} : {};
+  return h('div', {class: 'scroll'}, h('table', {}, h('thead', {}, h('tr', {}, heads.map((t, i) => h('th', cls(i), t.replace('#', ''))))),
+    h('tbody', {}, rows.map(r => h('tr', {}, r.map((c, i) => h('td', cls(i), c)))))));
+}
+const more = (label, node) => h('details', {}, h('summary', {}, label), node);
+const legend = items => h('div', {class: 'legend'}, items.map(([name, color]) => { const k = h('span', {class: 'key'}); k.style.background = `var(--${color})`; return h('span', {}, k, name); }));
+const nice = max => { const p = 10 ** Math.floor(Math.log10(max || 1)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= max) || max || 1; };
+
+function columns(data, label, value, name) {
+  const W = 560, H = 210, L = 46, B = 26, max = nice(Math.max(...data.map(value))), w = (W - L) / data.length;
+  const svg = s('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': name});
+  for (const f of [0, .5, 1]) { const y = 8 + (H - B - 8) * (1 - f);
+    svg.append(s('line', {x1: L, x2: W, y1: y, y2: y, stroke: 'var(--line)'}), s('text', {x: L - 6, y: y + 4, 'text-anchor': 'end'}, int(max * f))); }
+  const step = Math.ceil(data.length / 7), gap = Math.min(2, w * .25);
+  data.forEach((d, i) => { const v = value(d), bh = (H - B - 8) * v / max, x = L + i * w, y = H - B - bh, bw = Math.min(w - gap, 48), r = Math.min(4, bw / 2, bh), bx = x + (w - bw) / 2;
+    if (bh > 0) svg.append(s('path', {d: `M${bx},${H - B}V${y + r}Q${bx},${y} ${bx + r},${y}H${bx + bw - r}Q${bx + bw},${y} ${bx + bw},${y + r}V${H - B}Z`, fill: 'var(--s1)'}));
+    svg.append(hover(s('rect', {x, y: 0, width: w, height: H - B, fill: 'transparent'}), `${label(d)}: ${int(v)}`));
+    if (i % step === 0) svg.append(s('text', {x: x + w / 2, y: H - 8, 'text-anchor': 'middle'}, label(d).replace(/^\d{4}-/, ''))); });
+  return svg;
+}
+function lines(series, name) {
+  const W = 560, H = 280, L = 44, B = 36, X = v => L + (W - L - 8) * v, Y = v => 8 + (H - B - 8) * (1 - v);
+  const svg = s('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': name});
+  for (const f of [0, .25, .5, .75, 1]) svg.append(s('line', {x1: L, x2: W - 8, y1: Y(f), y2: Y(f), stroke: 'var(--line)'}),
+    s('text', {x: L - 6, y: Y(f) + 4, 'text-anchor': 'end'}, pct(f, 0)), s('text', {x: X(f), y: H - 18, 'text-anchor': 'middle'}, pct(f, 0)));
+  svg.append(s('text', {x: X(.5), y: H - 2, 'text-anchor': 'middle'}, 'Recall (precision on the vertical axis)'));
+  for (const l of series) svg.append(s('path', {d: 'M' + l.points.map(p => `${X(p.recall)},${Y(p.precision)}`).join('L'), fill: 'none', stroke: `var(--${l.color})`, 'stroke-width': 2}));
+  const cross = s('line', {y1: 8, y2: H - B, stroke: 'var(--muted)', visibility: 'hidden'}), hit = s('rect', {x: L, y: 0, width: W - L, height: H - B, fill: 'transparent'});
+  hit.addEventListener('pointermove', e => { const b = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, ((e.clientX - b.left) / b.width * W - L) / (W - L - 8)));
+    cross.setAttribute('x1', X(f)); cross.setAttribute('x2', X(f)); cross.setAttribute('visibility', 'visible');
+    const i = Math.round(f * (series[0].points.length - 1));
+    tip.textContent = `Recall ${pct(f, 0)}. ` + series.map(l => `${l.name}: ${pct(l.points[i].precision, 0)}`).join(', ');
+    tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - 330) + 'px'; tip.style.top = e.clientY + 14 + 'px'; });
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); });
+  svg.append(cross, hit); return svg;
+}
+function shap(items) {
+  const W = 560, row = 40, mid = 280, max = Math.max(...items.map(i => Math.abs(i.shap)));
+  const svg = s('svg', {viewBox: `0 0 ${W} ${items.length * row}`, role: 'img', 'aria-label': 'Factors that moved the score'});
+  items.forEach((c, i) => { const w = Math.max(2, 220 * Math.abs(c.shap) / max), up = c.shap > 0, y = i * row;
+    svg.append(s('line', {x1: mid, x2: mid, y1: y + 17, y2: y + 31, stroke: 'var(--muted)'}), s('text', {x: 0, y: y + 13, style: 'fill:var(--text)'}, c.description),
+      s('rect', {x: up ? mid : mid - w, y: y + 19, width: w, height: 10, rx: 2, fill: up ? 'var(--s2)' : 'var(--s1)'}),
+      s('text', {x: up ? mid + w + 6 : mid - w - 6, y: y + 28, 'text-anchor': up ? 'start' : 'end'}, (up ? '+' : '−') + Math.abs(c.shap).toFixed(2))); });
+  return svg;
+}
+function network(g) {
+  const W = 560, H = 320, X = v => W / 2 + v * (W / 2 - 24), Y = v => H / 2 + v * (H / 2 - 20), at = Object.fromEntries(g.nodes.map(n => [n.id, n]));
+  const svg = s('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Connected customers, devices, IPs and cards'});
+  for (const e of g.edges) svg.append(s('line', {x1: X(at[e.source].x), y1: Y(at[e.source].y), x2: X(at[e.target].x), y2: Y(at[e.target].y), stroke: 'var(--muted)', 'stroke-opacity': .5}));
+  for (const n of g.nodes) { const x = X(n.x), y = Y(n.y), person = n.kind === 'customer', r = n.centre ? 10 : 7;
+    const fill = person ? (n.reported ? 'var(--s2)' : 'var(--s1)') : 'var(--s3)';
+    const mark = person ? s('circle', {cx: x, cy: y, r, fill, stroke: 'var(--surface)', 'stroke-width': 2}) : s('rect', {x: x - 7, y: y - 7, width: 14, height: 14, rx: 2, fill, stroke: 'var(--surface)', 'stroke-width': 2});
+    svg.append(hover(mark, `${n.kind} ${n.id}${n.centre ? ' (this payment)' : ''}${n.reported ? ', known fraud report' : ''}`));
+    if (!person || n.centre) svg.append(s('text', {x: x + 13, y: y + 4}, n.centre ? 'this customer' : n.kind)); }
+  return svg;
+}
+function reportView(r) {
+  const ev = h('div', {}, r.evidence.map(e => h('p', {id: 'ev-' + e.id, style: 'margin:4px 0;font-size:14px'}, h('b', {}, e.id + ' '), e.text))), box = h('details', {}, h('summary', {}, `Evidence (${r.evidence.length} items)`), ev);
+  const cite = c => c.evidence_ids.map(id => h('button', {class: 'cite', 'aria-label': 'Show evidence ' + id, onclick: () => { box.open = true; ev.querySelectorAll('.hit').forEach(x => x.classList.remove('hit')); const t = ev.querySelector('#ev-' + CSS.escape(id)); t.classList.add('hit'); t.scrollIntoView({block: 'nearest'}); }}, id));
+  const part = (title, list) => list.length ? [h('h3', {}, title), h('ul', {class: 'claims'}, list.map(c => h('li', {}, c.text, cite(c))))] : [];
+  return h('div', {}, r.note ? h('p', {class: 'note'}, r.note) : null, h('p', {}, r.answer.text, cite(r.answer)),
+    part('What raised concern', r.observations), part('What suggests it may be legitimate', r.mitigating), part('Suggested checks', r.next_steps),
+    r.withheld.length ? more(`${r.withheld.length} drafted statement(s) withheld`, h('ul', {class: 'claims'}, r.withheld.map(w => h('li', {}, `${w.text} (${w.reason})`)))) : null,
+    box, h('p', {class: 'muted'}, r.disclaimer));
+}
+const problem = e => h('p', {class: 'note', role: 'alert'}, e.message);
+let selected = null, job = 0;
+const open = id => { selected = id; show('investigate'); };
+
+async function monitor() {
+  const [o, q, banks] = await Promise.all([api('/api/overview'), api('/api/transactions?limit=12'), api('/api/banks')]);
+  return [h('div', {class: 'tiles'}, tile('Payments scored', int(o.transactions), 'test period'), tile('Flagged for review', int(o.flagged), pct(o.flagged / o.transactions, 2) + ' of payments'),
+      tile('Precision', pct(o.precision), 'of flagged payments are fraud'), tile('Fraud value caught', pct(o.fraud_value_captured), `${pct(o.recall)} of fraudulent payments`), tile('False positive rate', pct(o.false_positive_rate, 2), 'legitimate payments flagged')),
+    h('div', {class: 'grid'},
+      card('Payments per day', columns(o.daily, d => d.day, d => d.payments, 'Payments per day')),
+      card('Flagged per day', columns(o.daily, d => d.day, d => d.flagged, 'Flagged payments per day'), more('Daily table', table(['Day', '#Payments', '#Flagged'], o.daily.map(d => [d.day, int(d.payments), int(d.flagged)]))))),
+    card('Review first', h('p', {class: 'muted'}, 'Ordered by how much a review is expected to save.'), queue(q.items)),
+    h('div', {class: 'grid'}, card('Fraud probability distribution', table(['Probability', '#Payments'], o.risk_distribution.map(r => [r.range, int(r.payments)]))),
+      card('Payment success by bank', h('p', {class: 'muted'}, 'Bank names are fictional.'), table(['Bank', '#Payments', '#Success'], banks.map(b => [b.bank, int(b.payments), pct(b.success_rate)]))))];
+}
+const queue = items => table(['Transaction', 'Time', '#Amount', 'Method', 'Merchant type', 'City', '#Probability', '#Expected saving', 'Risk'], items.map(t => [h('button', {class: 'link', onclick: () => open(t.transaction_id)}, t.transaction_id), when(t.timestamp), inr(t.amount_inr), t.payment_method, t.merchant_category, t.city, pct(t.fraud_probability), inr(t.expected_saving), badge(t.risk_level)]));
+function picker(go) {
+  const input = h('input', {placeholder: 'Transaction ID', 'aria-label': 'Transaction ID', value: selected || ''}), results = h('div');
+  const run = async e => { e.preventDefault(); const text = input.value.trim(); if (!text) return;
+    try { const q = await api('/api/transactions?limit=8&search=' + encodeURIComponent(text)); const exact = q.items.find(i => i.transaction_id === text);
+      if (exact || q.items.length === 1) { selected = (exact || q.items[0]).transaction_id; go(); }
+      else results.replaceChildren(q.items.length ? queue(q.items) : h('p', {class: 'muted'}, 'No scored transaction matches that ID.')); } catch (err) { results.replaceChildren(problem(err)); } };
+  return h('section', {class: 'card'}, h('form', {class: 'row', onsubmit: run}, input, h('button', {}, 'Open')), results);
+}
+const ensure = async () => { if (!selected) selected = (await api('/api/transactions?limit=1')).items[0]?.transaction_id; };
+async function investigate() {
+  await ensure(); const top = picker(() => show('investigate')); if (!selected) return [top];
+  const base = '/api/transactions/' + encodeURIComponent(selected), [t, e, g] = await Promise.all([api(base), api('/explain_transaction/' + encodeURIComponent(selected)), api(base + '/network')]);
+  const show2 = {Amount: inr(t.amount_inr), Time: when(t.timestamp), Method: t.payment_method, Status: t.status + (t.failure_reason ? ` (${t.failure_reason})` : ''), City: `${t.city} (home: ${t.customer_home_city})`, Merchant: `${t.merchant_id}, ${t.merchant_category}`, Customer: t.customer_id, Account: t.account_id, Device: `${t.device_id}, ${t.device_type} ${t.device_os}`, IP: t.ip_id, Card: t.card_id || 'none', Bank: t.issuer_bank};
+  const note = h('textarea', {'aria-label': 'Decision note', placeholder: 'Reason for the decision'}), log = h('div');
+  const list = d => log.replaceChildren(...d.map(x => h('p', {class: 'muted'}, `${x.action} on ${when(x.decided_at)} UTC${x.note ? ': ' + x.note : ''}`))); list(t.decisions);
+  const decide = action => h('button', {onclick: async () => { try { list(await api(base + '/decision', {action, note: note.value})); note.value = ''; } catch (err) { log.replaceChildren(problem(err)); } }}, action[0] + action.slice(1).toLowerCase());
+  return [top, h('div', {class: 'grid'},
+    card(t.transaction_id, h('p', {class: 'row'}, h('b', {style: 'font-size:25px'}, pct(t.fraud_probability)), badge(t.risk_level), h('span', {class: 'muted'}, t.requires_review ? 'Flagged for review' : 'Not flagged')), h('dl', {}, Object.entries(show2).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
+    card('What moved the score', legend([['Raised', 's2'], ['Lowered', 's1']]), shap(e.contributions.slice(0, 9)), h('p', {class: 'muted'}, 'SHAP values in log-odds, not percentage points.'), more('All factors', table(['Factor', '#SHAP'], e.contributions.map(c => [c.description, c.shap.toFixed(3)]))))),
+    h('div', {class: 'grid'}, card('Connections', legend([['Customer', 's1'], ['Customer with a known fraud report', 's2'], ['Device, IP or card (square)', 's3']]), network(g), h('p', {class: 'muted'}, `${g.customers_total} customer(s) linked in the ${g.days} days before this payment.`)),
+    card('Your decision', h('p', {class: 'muted'}, 'Recorded for the case file. It does not affect any payment.'), note, h('div', {class: 'row'}, decide('ALLOW'), decide('ESCALATE'), decide('BLOCK'), h('button', {onclick: () => show('assistant')}, 'Open assistant')), log))];
+}
+async function assistant() {
+  await ensure(); const top = picker(() => show('assistant')); if (!selected) return [top];
+  const id = selected, base = '/api/transactions/' + encodeURIComponent(id), cases = await api(base + '/similar_cases');
+  const out = h('div', {'aria-live': 'polite'}), input = h('input', {placeholder: 'Ask about this payment', 'aria-label': 'Question', maxlength: 500}), buttons = [];
+  const run = async (path, body) => { buttons.forEach(b => b.disabled = true); out.replaceChildren(h('p', {class: 'muted'}, 'Reviewing the evidence…'));
+    try { out.replaceChildren(reportView(await api(base + path, body))); } catch (e) { out.replaceChildren(problem(e)); } buttons.forEach(b => b.disabled = false); };
+  buttons.push(h('button', {onclick: () => run('/report', {})}, 'Write report'), h('button', {type: 'submit'}, 'Ask'));
+  return [top, card('Assistant: ' + id, buttons[0], h('form', {class: 'row', style: 'margin:12px 0', onsubmit: e => { e.preventDefault(); if (input.value.trim().length > 2) run('/ask', {question: input.value.trim()}); }}, input, buttons[1]), out),
+    card('Similar past cases', cases.length ? cases.map(c => h('div', {}, h('h3', {}, `${c.case_id}: ${c.outcome.replace('_', ' ').toLowerCase()}`), h('p', {style: 'margin:0'}, c.summary), h('p', {class: 'muted'}, `Similarity ${c.similarity}. Closed ${when(c.closed_at)}. Synthetic case.`))) : h('p', {class: 'muted'}, 'No earlier cases.'))];
+}
+const grows = /_age_days$|_tenure_days$|_ever$|_known$|_count$|^component_|^neighbours_/;
+async function performance_() {
+  const m = await api('/model_metrics'), served = m.models.find(x => x.name === m.served_model), colors = ['s1', 's2', 's3'], shown = m.models.slice(1, 4), lat = m.scoring_latency_ms;
+  const lift = (name, g) => h('p', {}, `${name} features ${g.ci_low > 0 ? 'improved' : g.ci_high < 0 ? 'reduced' : 'had no clear effect on'} PR-AUC: ${g.difference >= 0 ? '+' : ''}${g.difference.toFixed(3)}, 95% interval ${g.ci_low.toFixed(3)} to ${g.ci_high.toFixed(3)}.`);
+  const about = {savings: ['By money at stake', 'Flags a payment when a review should pay for itself. Its cutoff was set on earlier months.'], balanced: ['Balanced', `The likeliest payments, sized for about ${served.test.capacity.per_day} reviews a day.`], precise: ['Fewest false alarms', 'Only the clearest cases.']};
+  const matrix = t => h('table', {}, h('thead', {}, h('tr', {}, ['', '#Flagged', '#Not flagged'].map(x => h('th', x[0] === '#' ? {class: 'num'} : {}, x.replace('#', ''))))), h('tbody', {}, [['Fraud', t.true_positives, t.false_negatives], ['Legitimate', t.false_positives, t.true_negatives]].map(r => h('tr', {}, h('th', {scope: 'row'}, r[0]), r.slice(1).map((v, i) => h('td', {class: 'num'}, (r[0] === 'Fraud') === (i === 0) ? h('b', {}, int(v)) : int(v)))))));
+  const rules = Object.entries(served.test.rules).map(([k, t]) => h('section', {class: 'card'}, h('h2', {}, about[k][0] + (k === m.flagging_rule ? ' (in use)' : '')), h('p', {class: 'muted'}, about[k][1]), matrix(t),
+    h('dl', {style: 'margin-top:12px'}, [['Precision', pct(t.precision)], ['Recall', pct(t.recall)], ['F1', t.f1.toFixed(3)], ['Accuracy', pct(t.accuracy, 2)], ['Balanced accuracy', pct(t.balanced_accuracy)], ['Fraud value caught', pct(t.fraud_value_captured)], ['Cost', inr(t.cost)]].flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]))));
+  return [h('div', {class: 'tiles'}, tile('PR-AUC', served.test.pr_auc.toFixed(3), `a random ranking scores ${m.test_fraud_rate.toFixed(3)}`), tile('Precision', pct(served.test.precision), 'of flagged payments'), tile('Recall', pct(served.test.recall), 'of fraudulent payments'), tile('F1', served.test.f1.toFixed(3), 'balance of the two'), tile('Fraud value caught', pct(served.test.fraud_value_captured)), tile('Scoring latency', lat ? lat.p95.toFixed(1) + ' ms' : 'No requests', lat ? `95th percentile of ${lat.requests}` : 'since the server started')),
+    card('Model comparison', h('p', {class: 'muted'}, `Test period, scored against hidden ground truth. Serving: ${m.served_model}, chosen on validation data.`), table(['Model', '#Validation PR-AUC', '#Test PR-AUC', '#Precision', '#Recall', '#False positives', '#Cost', '#Train time'], m.models.map(x => [x.name, x.validation.pr_auc.toFixed(3), x.test.pr_auc.toFixed(3), pct(x.test.precision), pct(x.test.recall), pct(x.test.false_positive_rate, 2), inr(x.test.cost), x.train_seconds.toFixed(0) + ' s'])),
+      lift('Graph', m.graph_lift), lift('Context', m.context_lift)),
+    card('Confusion matrix by flagging rule', h('p', {class: 'muted'}, `Bold counts are correct decisions. Accuracy says little here: flagging nothing would already score ${pct(served.test.accuracy_if_nothing_flagged, 2)}.`), h('div', {class: 'grid three'}, rules)),
+    h('div', {class: 'grid'}, card('Precision and recall', legend(shown.map((x, i) => [x.name, colors[i]])), lines(shown.map((x, i) => ({name: x.name.replace('LightGBM: ', ''), points: x.pr_curve, color: colors[i]})), 'Precision recall curves')),
+      card('Recall by fraud type', table(['Type', '#Payments', '#Caught'], m.recall_by_type.map(r => [r.type.replaceAll('_', ' ').toLowerCase(), int(r.payments), pct(r.recall, 0)])), h('h3', {}, `Reviewing the top ${served.test.capacity.per_day} payments a day`), h('p', {}, `Ranked by probability: precision ${pct(served.test.capacity.precision)}, fraud value caught ${pct(served.test.capacity.fraud_value_captured)}. Ranked by expected saving: precision ${pct(served.test.capacity_by_saving.precision)}, fraud value caught ${pct(served.test.capacity_by_saving.fraud_value_captured)}.`))),
+    card('Drift since training', h('p', {class: 'muted'}, `PSI below 0.1 is stable, 0.1 to 0.25 is worth watching, above 0.25 is a large shift. Score PSI: ${m.drift.score_psi.toFixed(3)}.`), table(['Feature', '#PSI', 'Status'], [...m.drift.features].sort((a, b) => grows.test(a.feature) - grows.test(b.feature) || b.psi - a.psi).slice(0, 14).map(d => [d.feature.replaceAll('_', ' '), d.psi.toFixed(3), grows.test(d.feature) ? 'Grows with time' : d.psi > .25 ? 'Large shift' : d.psi > .1 ? 'Watch' : 'Stable'])), h('p', {class: 'muted'}, 'Ages and lifetime counts rise as time passes, so their shift is expected and does not by itself mean behaviour changed.'))];
+}
+const screens = {monitor: ['Monitor', monitor], investigate: ['Investigate', investigate], assistant: ['Assistant', assistant], performance: ['Model', performance_]};
+async function show(name) {
+  const mine = ++job; tip.style.display = 'none'; history.replaceState(null, '', '#' + name + (selected ? '/' + encodeURIComponent(selected) : ''));
+  $('nav').replaceChildren(...Object.entries(screens).map(([k, [label]]) => h('button', k === name ? {'aria-current': 'page', onclick: () => show(k)} : {onclick: () => show(k)}, label)));
+  main.replaceChildren(h('p', {class: 'muted'}, 'Loading…'));
+  try { const nodes = await screens[name][1](); if (mine === job) main.replaceChildren(...nodes); }
+  catch (e) { if (mine === job) main.replaceChildren(picker(() => show(name)), problem(e)); }
+}
+const [start, id] = location.hash.slice(1).split('/'); if (id) selected = decodeURIComponent(id);
+show(screens[start] ? start : 'monitor');
+</script>
+</body>
+</html>
