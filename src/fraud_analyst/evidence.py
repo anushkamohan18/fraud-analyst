@@ -1,6 +1,7 @@
 """Turn a scored payment into numbered facts. Reports may only cite these."""
 
-import pandas as pd
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -161,7 +162,7 @@ def describe(feature: str, value) -> str:
 
 def build_evidence(tx: dict, probability: float, flagged: bool, contributions: list[dict],
                    cases: list[dict], top: int = 8) -> list[Evidence]:
-    when = pd.Timestamp(tx["timestamp"]).strftime("%Y-%m-%d %H:%M")
+    when = datetime.fromisoformat(str(tx["timestamp"])).strftime("%Y-%m-%d %H:%M")
     status = "It was flagged for review" if flagged else "It was not flagged for review"
     out = [
         Evidence(id="T1", kind="transaction", text=(

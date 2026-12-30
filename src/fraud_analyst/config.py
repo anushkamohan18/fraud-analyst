@@ -8,7 +8,7 @@ ROOT = Path(os.environ.get("FRAUD_HOME", Path(__file__).resolve().parents[2]))
 DATA_DIR = Path(os.environ.get("FRAUD_DATA", ROOT / "data" / "full"))
 ARTIFACTS = Path(os.environ.get("FRAUD_ARTIFACTS", ROOT / "artifacts"))
 MODEL_VERSION = "3.0"
-LLM_MODEL = os.environ.get("FRAUD_LLM_MODEL", "claude-opus-5-6")
+LLM_MODEL = os.environ.get("FRAUD_LLM_MODEL", "claude-haiku-5-5")
 
 
 @dataclass(frozen=True)

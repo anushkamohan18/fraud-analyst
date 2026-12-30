@@ -4,7 +4,7 @@
 
 Detects suspicious payments with machine learning, then helps a human analyst understand why each one was flagged. The model scores, the language model explains, and a person decides.
 
-**[Try the demo](https://anushkamohan18.github.io/fraud-analyst/)** (static, synthetic data, template reports)
+**[Try the demo](https://anushkamohan18.github.io/fraud-analyst/)** (synthetic data, reports written in advance by Claude Haiku 5.5)
 
 The main system runs on **synthetic** data, because no public dataset has the customer, device, merchant and reporting-date fields it needs. Those results compare methods and don't predict performance on real payments. The modelling approach is also tested on real card fraud.
 
@@ -91,7 +91,8 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 | Label leakage experiment | `uv run python -m fraud_analyst.leakage` |
 | Real card-fraud benchmark, downloads 150 MB | `uv run python -m fraud_analyst.real_data` |
 | LLM claim check on 20 reports, billed | `uv run python -m fraud_analyst.benchmark --llm 20` |
-| Static demo | `uv run python -m fraud_analyst.demo --out site` |
+| Static demo with template reports | `uv run python -m fraud_analyst.demo --out site` |
+| Demo with Claude reports, billed (about $0.70) | `uv run python -m fraud_analyst.demo --claude --out site` |
 | Docker, after training | `docker compose up --build` |
 
 There is no login, so keep the app on your own machine.
@@ -112,19 +113,45 @@ past cases ─────────────> FAISS ───────�
 
 **Similar cases are matched on reasons.** In version 1, comparing SHAP vectors matched the fraud type 49% of the time on validation payments. Embedding the case text managed 18%, so text search is used only for typed questions.
 
-**Reports are checked by code.** The LLM receives numbered evidence and has no tools. A claim is withheld if it cites missing evidence, uses a figure its evidence lacks, says an action was taken, or declares fraud.
+**Reports are checked twice.** The LLM receives numbered evidence and has no tools. Code withholds a claim that cites missing evidence, uses a figure its evidence lacks, says an action was taken, or declares fraud. A second Claude call then compares the meaning of each claim with the evidence it cites. If that call fails, the report says so.
 
-To test the checks, correct claims from 200 payments were broken on purpose:
+To test the code checks, correct claims from 200 payments were broken on purpose:
 
-| Mistake | Withheld |
+| Mistake | Withheld by code |
 |---|---:|
 | Missing or invented citation, invented case, declared fraud, claimed action, reversed effect | 100% |
 | Changed figure | 99% |
 | Figure cited to the wrong evidence | 97% |
-| **Invented fact with no figures** ("the customer has complained before") | **0%** |
+| Invented fact with no figures ("the customer has complained before") | **0%** |
 | Correct claim (should not be withheld) | 0% |
 
-The last gap is why each claim is shown with its evidence for the analyst to read. How often Claude makes these mistakes has **not been measured yet**: it needs API credentials.
+The second call closes that gap. False claims without new figures were mixed into 30 live drafts (20 reports and 10 answers):
+
+| Planted false claim | Tried | Withheld by the second call |
+|---|---:|---:|
+| Invented fact | 90 | 90 |
+| Past case's fact given to this payment | 18 | 18 |
+| Contradicts its evidence | 13 | 13 |
+
+These are for Claude Haiku 5.5, the default model. Of its own 400 claims in those drafts, 13 were withheld. Most had a real fault, such as a detail the cited case does not contain. The rest were correct claims blocked by mistake. An earlier run with Claude Opus 5.6 had 3 of 404 withheld, but costs roughly 30 times as much. Set `FRAUD_LLM_MODEL` to change the model. The checks were tuned on drafts for other payments.
+
+Limits: the 90 invented facts reuse 16 sentences, which are blunter than the mistakes a model is likely to make. The same model writes and reviews, so the two can share a blind spot. No fraud analyst has graded the reports, so each claim is still shown with its evidence.
+
+**Spending is capped.** `artifacts/llm_spend.json` keeps an estimated running total, and calls stop at $25. Change the limit with `FRAUD_LLM_BUDGET`. Set a limit on the API key too, since that one is enforced by Anthropic.
+
+## Publish the demo
+
+GitHub Pages can host the demo as it is: reports are written before publishing, so no API key is needed online. Typed questions need a server to keep the key secret. This version adds one for Vercel:
+
+```bash
+uv run python -m fraud_analyst.demo --claude --live --out site
+cd site
+npx vercel link
+npx vercel env add ANTHROPIC_API_KEY production    # paste the key here, never into a file
+npx vercel deploy --prod
+```
+
+Visitors can only ask about demo payments, in up to 300 characters, five times a minute. Those limits are per running copy of the function, so use a separate key with a small spending limit.
 
 ## Layout
 

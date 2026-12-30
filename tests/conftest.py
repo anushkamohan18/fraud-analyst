@@ -96,3 +96,9 @@ def service(dataset, tmp_path_factory):
         env={**os.environ, "MLFLOW_TRACKING_URI": f"sqlite:///{out / 'mlflow.db'}"})
     build_text_vectors(dataset, out, fake_encoder)
     return FraudService(dataset, out, encoder=fake_encoder)
+
+
+@pytest.fixture(autouse=True)
+def no_real_spending(tmp_path, monkeypatch):
+    from fraud_analyst import spend
+    monkeypatch.setattr(spend, "FILE", tmp_path / "spend.json")
