@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      FRAUD_DATA: ${{ github.workspace }}/data/sample
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Train on the small sample
+        run: |
+          uv run python -m data_generation.generate --size sample
+          uv run python -m fraud_analyst.train
+      - run: docker build -t fraud-analyst .
+      - name: Start the container and call it
+        run: |
+          docker run -d --name app -p 127.0.0.1:8000:8000 -e FRAUD_DATA=/app/data/sample \
+            -v "$PWD/data:/app/data:ro" -v "$PWD/artifacts:/app/artifacts" fraud-analyst
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8000/health && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/api/overview > /dev/null
+          id=$(curl -sf 'http://127.0.0.1:8000/api/transactions?limit=1' | jq -r '.items[0].transaction_id')
+          curl -sf -X POST "http://127.0.0.1:8000/api/transactions/$id/report" | jq -e '.source == "template"'
+      - if: failure()
+        run: docker logs app
