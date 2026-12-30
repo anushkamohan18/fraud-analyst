@@ -44,7 +44,7 @@ textarea{width:100%;min-height:60px;margin:8px 0}
 </style>
 </head>
 <body>
-<header><h1>Fraud analyst</h1><nav id="nav" aria-label="Screens"></nav><span class="tag">Demo on synthetic data. Reports use the template, not the language model.</span></header>
+<header><h1>Fraud analyst</h1><nav id="nav" aria-label="Screens"></nav><span class="tag">Demo on synthetic data. Reports were written in advance by claude-haiku-5-5.</span></header>
 <main id="main"></main><div id="tip"></div>
 <script>window.DEMO = true;</script>
 <script>
@@ -84,7 +84,8 @@ async function demo(path, body) {
   if (url.pathname === '/api/transactions') { const q = await demoFile('queue'), text = (url.searchParams.get('search') || '').toLowerCase(), items = q.items.filter(i => i.transaction_id.toLowerCase().includes(text));
     return {total: items.length, items: items.slice(0, +url.searchParams.get('limit'))}; }
   const id = decodeURIComponent(part[0] === 'api' ? part[2] : part[1]), what = part[0] === 'api' ? part[3] || 'details' : 'explain', key = 'decisions-' + id;
-  if (what === 'ask') throw Error('Typed questions need the full app with a Claude account. "Write report" works here.');
+  if (what === 'ask') { const r = await fetch('api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({transaction_id: id, question: body.question})}).catch(() => null), data = await r?.json().catch(() => null);
+    if (!data) throw Error('This copy of the demo cannot answer typed questions. "Write report" works here.'); if (!r.ok) throw Error(data.detail || 'The question could not be answered.'); return data; }
   const saved = JSON.parse(localStorage.getItem(key) || '[]');
   if (what === 'decision') { saved.unshift({action: body.action, note: body.note, decided_at: new Date().toISOString()}); localStorage.setItem(key, JSON.stringify(saved)); return saved; }
   const tx = await demoFile('tx/' + encodeURIComponent(id)); return what === 'details' ? {...tx.details, decisions: saved} : tx[what];
@@ -201,7 +202,7 @@ async function investigate() {
 async function assistant() {
   await ensure(); const top = picker(() => show('assistant')); if (!selected) return [top];
   const id = selected, base = '/api/transactions/' + encodeURIComponent(id), cases = await api(base + '/similar_cases');
-  const out = h('div', {'aria-live': 'polite'}), input = h('input', {placeholder: 'Ask about this payment', 'aria-label': 'Question', maxlength: 500}), buttons = [];
+  const out = h('div', {'aria-live': 'polite'}), input = h('input', {placeholder: 'Ask about this payment', 'aria-label': 'Question', maxlength: window.DEMO ? 300 : 500}), buttons = [];
   const run = async (path, body) => { buttons.forEach(b => b.disabled = true); out.replaceChildren(h('p', {class: 'muted'}, 'Reviewing the evidence…'));
     try { out.replaceChildren(reportView(await api(base + path, body))); } catch (e) { out.replaceChildren(problem(e)); } buttons.forEach(b => b.disabled = false); };
   buttons.push(h('button', {onclick: () => run('/report', {})}, 'Write report'), h('button', {type: 'submit'}, 'Ask'));
